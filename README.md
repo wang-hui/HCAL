@@ -3,8 +3,8 @@
 The setup works for Run 3. Please use branch Run2_UL for Run 2.
 
 ```
-cmsrel CMSSW_16_3_1
-cd CMSSW_16_3_1/src
+cmsrel CMSSW_16_1_3
+cd CMSSW_16_1_3/src
 cmsenv
 git cms-addpkg RecoLocalCalo/HcalRecProducers
 git cms-addpkg RecoLocalCalo/HcalRecAlgos
@@ -32,6 +32,6 @@ RecoLocalCalo/HcalRecProducers/python/DLPHIN_cfi.py
 Plot charge distribution in 8 time samples
 ```
 cd HCAL
-cmsRun reco_MC_RAW2DIGI_RECO.py
+cmsRun analyze_data_RAW2DIGI_RECO.py
 python3 plot_net_charge.py TTreeRun2026B_JetMET0_RAW_run_401868.root
 ```
