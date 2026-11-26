@@ -1,6 +1,5 @@
 <use name="boost"/>
 <use name="clhep"/>
-<use name="cuda"/>
 <use name="eigen"/>
 <use name="rootminuit2"/>
 <use name="vdt_headers"/>
@@ -14,11 +13,10 @@
 <use name="FWCore/MessageLogger"/>
 <use name="FWCore/ParameterSet"/>
 <use name="Geometry/CaloTopology"/>
-<use name="HeterogeneousCore/CUDACore"/>
-<use name="HeterogeneousCore/CUDAUtilities"/>
 <use name="RecoLocalCalo/EcalRecAlgos"/>
 <use name="PhysicsTools/TensorFlow"/>
 <use name="SimCalorimetry/HcalSimAlgos"/>
 <export>
   <lib name="1"/>
 </export>
+<flags CXXFLAGS="-Wno-error=array-bounds" />

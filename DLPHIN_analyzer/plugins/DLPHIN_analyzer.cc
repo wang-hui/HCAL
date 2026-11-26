@@ -79,6 +79,10 @@ class DLPHIN_analyzer : public edm::one::EDAnalyzer<edm::one::SharedResources>  
         edm::EDGetTokenT<HBHEChannelInfoCollection> ChannelInfosToken_;
         edm::EDGetTokenT<HBHERecHitCollection> HBHERecHitsToken_;
 
+        edm::ESGetToken<HcalDDDRecConstants, HcalRecNumberingRecord> hconsToken_;
+        edm::ESGetToken<CaloGeometry, CaloGeometryRecord> geometryToken_;
+        edm::ESGetToken<HcalDbService, HcalDbRecord> conditionsToken_;
+
         DLPHIN DLPHIN_;
         void clear_vectors();
 
@@ -122,9 +126,14 @@ DLPHIN_analyzer::DLPHIN_analyzer(const edm::ParameterSet& iConfig):
     if(HaveSimHits_) {
         PUInfosToken_ = consumes<std::vector<PileupSummaryInfo>>(edm::InputTag("addPileupInfo"));
         HcalHitsToken_ = consumes<std::vector<PCaloHit>>(edm::InputTag("g4SimHits","HcalHits"));
+
+        hconsToken_ = esConsumes<HcalDDDRecConstants, HcalRecNumberingRecord>();
     }
     ChannelInfosToken_ = consumes<HBHEChannelInfoCollection>(edm::InputTag("hbheprereco"));
     HBHERecHitsToken_ = consumes<HBHERecHitCollection>(edm::InputTag("hbheprereco"));
+
+    geometryToken_ = esConsumes<CaloGeometry, CaloGeometryRecord>();
+    conditionsToken_ = esConsumes<HcalDbService, HcalDbRecord>();
 }
 
 
@@ -149,12 +158,8 @@ void DLPHIN_analyzer::analyze(const edm::Event& iEvent, const edm::EventSetup& i
     Event = iEvent.id().event();
     LS = iEvent.id().luminosityBlock();
 
-    edm::ESHandle<CaloGeometry> geometry;
-    iSetup.get<CaloGeometryRecord>().get(geometry);
-    auto theGeometry = geometry.product();
-
-    edm::ESHandle<HcalDbService> DbServ;
-    iSetup.get<HcalDbRecord>().get(DbServ);
+    auto theGeometry = &iSetup.getData(geometryToken_);
+    auto conditions = &iSetup.getData(conditionsToken_);
 
     edm::Handle<HBHEChannelInfoCollection> ChannelInfosHandle;
     iEvent.getByToken(ChannelInfosToken_, ChannelInfosHandle);
@@ -164,7 +169,7 @@ void DLPHIN_analyzer::analyze(const edm::Event& iEvent, const edm::EventSetup& i
     iEvent.getByToken(HBHERecHitsToken_, HBHERecHitsHandle);
     auto HBHERecHits = *HBHERecHitsHandle;
 
-    DLPHIN_.DLPHIN_run(*DbServ, ChannelInfos, &HBHERecHits);
+    DLPHIN_.DLPHIN_run(*conditions, ChannelInfos, &HBHERecHits);
     auto DLPHIN_debug_infos = DLPHIN_.DLPHIN_debug_infos;
 
     PU = 0.0;
@@ -186,9 +191,7 @@ void DLPHIN_analyzer::analyze(const edm::Event& iEvent, const edm::EventSetup& i
         iEvent.getByToken(HcalHitsToken_, SimHitsHandle);
         auto SimHits = *SimHitsHandle;
 
-        edm::ESHandle<HcalDDDRecConstants> pHRNDC;
-        iSetup.get<HcalRecNumberingRecord>().get(pHRNDC);
-        auto hcons = pHRNDC.product();
+        auto hcons = &iSetup.getData(hconsToken_);
 
         DLPHIN_.SimHit_run(SimHits, hcons, &HBHERecHits);
         SimHit_debug_infos = DLPHIN_.SimHit_debug_infos;
@@ -240,7 +243,7 @@ void DLPHIN_analyzer::analyze(const edm::Event& iEvent, const edm::EventSetup& i
         auto DLPHINEnergy = DLPHIN_debug_info.first;
         auto DLPHINRespCorr = DLPHIN_debug_info.second;
 
-        const HcalCalibrations& calib = DbServ->getHcalCalibrations(Hid);
+        const HcalCalibrations& calib = conditions->getHcalCalibrations(Hid);
         auto RawGain = calib.rawgain(0);
         auto RespCorr = calib.respcorr();
 
@@ -254,7 +257,7 @@ void DLPHIN_analyzer::analyze(const edm::Event& iEvent, const edm::EventSetup& i
             auto SimHitEnergyVec = SimHit_debug_info.first;
             auto SimHitTimeVec = SimHit_debug_info.second;
             auto distance = theGeometry->getPosition(Hid).mag();
-            auto TOF = distance * cm / c_light;  // Units of c_light: mm/ns
+            auto TOF = distance * CLHEP::cm / c_light;  // Units of c_light: mm/ns
 
             SimHitEnergy = std::accumulate(SimHitEnergyVec.begin(), SimHitEnergyVec.end(), 0.0);
             nSimHits = SimHitEnergyVec.size();
